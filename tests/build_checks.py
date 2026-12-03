@@ -31,6 +31,12 @@ from xml.etree import ElementTree
 
 EXAMPLE = Path("drivers") / "example"
 DISTRIBUTIONS = ["drivercentral", "oss"]
+
+
+def built_distributions(render):
+    """The distributions the render's Makefile builds."""
+    match = re.search(r"^DISTRIBUTIONS\s*:=\s*(.*)$", (render / "Makefile").read_text(encoding="utf-8"), re.MULTILINE)
+    return match.group(1).split()
 DIAGNOSTICS = Path("src") / "lib" / "diagnostics.lua"
 UI_KIT = Path("src") / "lib" / "ui"
 UI_PAGE = EXAMPLE / "www" / "html" / "index.html"
@@ -337,7 +343,7 @@ def encrypted(render):
         with open(render / EXAMPLE / "driver.lua", "a") as lua:
             lua.write(f'\nEXAMPLE_BUILD_SECRET = "__{EXAMPLE_SECRET}__"\n')
         run(["make", "build-nodocs"], render, **{EXAMPLE_SECRET: EXAMPLE_SECRET_VALUE})
-        for build in DISTRIBUTIONS:
+        for build in built_distributions(render):
             if not packages(render, build):
                 problems.append(f"the {build} build made no package")
             for c4z in packages(render, build):
@@ -374,7 +380,7 @@ def cloud_monitoring(render):
             with open(lua_path, "a") as lua:
                 lua.write(CLOUD_MONITORING_LUA)
         run(["make", "build-nodocs"], render, **secrets)
-        for build in DISTRIBUTIONS:
+        for build in built_distributions(render):
             if not packages(render, build):
                 problems.append(f"the {build} build made no package")
             for c4z in packages(render, build):
@@ -423,7 +429,7 @@ def ui_page(render):
         # The render's own page test finds the probe and resolves its embeds.
         run(["test/run_test.sh", "test_ui_pages.lua"], render)
         run(["make", "build-nodocs"], render)
-        for build in DISTRIBUTIONS:
+        for build in built_distributions(render):
             if not packages(render, build):
                 problems.append(f"the {build} build made no package")
             for c4z in packages(render, build):
@@ -451,7 +457,7 @@ def embedded(render):
         return 0
     run(["make", "build-nodocs"], render)
     problems = []
-    for build in DISTRIBUTIONS:
+    for build in built_distributions(render):
         out = Path("dist") / build / "c4z"
         for pair in pairs:
             host, names = pair.split(":")

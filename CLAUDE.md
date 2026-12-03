@@ -114,10 +114,10 @@ There is no other module-to-module gating: every other `src/lib/*.lua` renders u
 `gen-squishy` bundles only what a driver actually requires, so a rendered-but-unused
 module is zero bytes in the `.c4z`. A new `src/lib` file needs no `_exclude` entry.
 
-Every repo builds both distributions, `drivercentral` and `oss`, by default, and
-no answer gates a file on a distribution. A repo that doesn't ship to
-DriverCentral can set `DISTRIBUTIONS := oss` in `Makefile.local`; every
-finitelabs repo builds both.
+Every repo builds both distributions, `drivercentral` and `oss`, by default.
+`drivercentral: false` renders `DISTRIBUTIONS := oss` and drops the DriverCentral
+client, listing, tests, CI upload, `dc-release` and docs; `dc_pid` is asked only
+when it is true.
 `check-distributions` stops any build that leaves out `oss`, since releases are
 built from it, and the `narrowed` build check covers both cases. `dc_pid` names
 the DriverCentral product and renders into `src/lib/drivercentral.lua`.

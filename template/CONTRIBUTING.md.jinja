@@ -50,8 +50,10 @@ then pull the change in with `copier update`.
   memory use and errors (see [Cloud Monitoring](#cloud-monitoring))
 {%- endif %}
 - `driver-filenames.lua`: every `.c4z` the repo builds, written in by the build
+{%- if drivercentral %}
 - `drivercentral.lua`: the DriverCentral product, its cloud client and the
   license gate (see [The License Gate](#the-license-gate))
+{%- endif %}
 - `events.lua`: event firing and management
 - `http.lua`: HTTP client wrapper
 - `logging.lua`: structured logging with configurable levels, the Log Level
@@ -94,7 +96,9 @@ then pull the change in with `copier update`.
 - `deferred.lua`: promises/deferred implementation
 - `drivers-common-public/`: Control4's official shared libraries
 - `xml/`: XML parser (xml2lua)
+{%- if drivercentral %}
 - `cloud-client-byte.lua`: DriverCentral cloud licensing
+{%- endif %}
 - `version.lua`: semver comparison (used by github-updater)
 {%- if 'bitn' in vendor_modules.split() %}
 - `bitn.lua`: bit manipulation library
@@ -161,11 +165,13 @@ then pull the change in with `copier update`.
 - `drivers/*/www/`: documentation and icons
 - `CHANGELOG.md`, seeded by the template on first render and left alone after
   that
+{%- if drivercentral %}
 - `resources/drivercentral/`: the DriverCentral listing, seeded once. Besides
   the banners and photos it holds `description.md`, the listing's description.
   It starts from the docs' Overview and Features, written to sell the driver
   rather than document it. Its first image is the facts strip, uploaded through
   DriverCentral's description editor, which gives the URL for its `src`
+{%- endif %}
 - Any additional `src/` modules specific to this driver
 - Any additional `vendor/` libraries specific to this driver
 - `test/` suites written for this driver, and the local support files they
@@ -293,7 +299,9 @@ make build-nodocs  # Build without generating docs
 make verify        # After a build, check what CI checks after one
 make test          # Run the Lua test suite (test/test_*.lua) and tools/test_*.py
 make support-code  # Print today's Support Code (see The Support Code)
+{%- if drivercentral %}
 make dc-release    # Download the newest release's DriverCentral upload (TAG=v... for another)
+{%- endif %}
 make fmt           # Format all code (Lua, Python, Markdown)
 make check         # Assert formatting, docs list spacing, per-build globals, build secrets and conditional sort_order, as CI does
 make clean         # Remove build artifacts and dist/ (including driverpackager)
@@ -318,8 +326,12 @@ on a clean tree until something has populated `build/`.
    keeps its own spacing; `make check` fails on a built list spaced unevenly
 1. **Generate squishy**: create squish manifests from .c4zproj files
 1. **Update driver.xml**: stamp version date and modified timestamp
+{%- if drivercentral %}
 1. **Generate docs**: Markdown -> HTML -> PDF, plus README and DriverCentral's
    Revisions
+{%- else %}
+1. **Generate docs**: Markdown -> HTML -> PDF, plus README
+{%- endif %}
 1. **Package**: run driverpackager to create .c4z files
 1. **Zip**: bundle the c4z and docs folders per distribution
 
@@ -335,6 +347,7 @@ Each distribution's outputs are grouped by type under `dist/<distribution>/`:
 per-driver Lua). `<repo>.zip` sits alongside them and contains `c4z/` and
 `docs/` only: `source/` is the driver's unencrypted Lua, which an encrypted
 driver must not ship.
+{%- if drivercentral %}
 
 `dist/drivercentral/listing/` holds what a DriverCentral upload needs beyond the
 zip and the PDFs. `description.html` is the listing's description, made from
@@ -352,6 +365,7 @@ While `description.md` still has `FACTS-STRIP-URL` for the facts strip,
 `description.html` leaves the strip out and the build prints a warning. Upload
 `banners/facts-strip-1200x68.png` through DriverCentral's description editor and
 put the URL it gives in its place.
+{%- endif %}
 
 Step 1 rewrites tracked files in place. Formatting covers `tools/*.py`, all Lua
 under `drivers/`, `src/`, `test/`, `tools/` and `vendor/`, and every Markdown
@@ -367,6 +381,7 @@ when one is given (`verify-version`; CI gives the tag's date on a tag build),
 and the tree is clean (`verify-clean`).
 
 ### Distributions
+{%- if drivercentral %}
 
 A repo builds two distributions by default, each its own set of `.c4z` files
 with code paths selected by `#ifdef` directives: `drivercentral`, which defines
@@ -389,6 +404,13 @@ driver's `<script>`, and `make package` deletes its plain-text
 ships or uploads readable. Only `driver.lua` is encrypted, so any other file a
 driver loads from its `.c4z` stays readable. An `oss` build is encrypted only
 when it substitutes a build secret.
+{%- else %}
+
+The build makes one distribution, `oss`, which defines `OSS` for `#ifdef`
+directives. Answer `drivercentral: true` in `copier update` to add a
+DriverCentral build. An `oss` build is encrypted only when it substitutes a
+build secret.
+{%- endif %}
 {%- if embedded_drivers.split() %}
 
 ### Embedded Drivers
@@ -743,13 +765,14 @@ address as `[%%SUPPORT_EMAIL%%](mailto:__SUPPORT_EMAIL__)`, each inside
 `#ifdef DRIVERCENTRAL`. The link takes the `__NAME__` form, since mdformat
 escapes a `%` in a link. Set `SUPPORT_PHONE` with dashes, `+1-NNN-NNN-NNNN`, so
 it also makes the `tel:` link. Only the docs and their PDFs give the contacts.
-The README comes from the OSS docs, which never show them, and the listing
-description, `resources/drivercentral/description.md`, gives neither.
+The README comes from the OSS docs, which never show them{% if drivercentral %}, and the listing
+description, `resources/drivercentral/description.md`, gives neither{% endif %}.
 
 A DriverCentral build is packaged encrypted with or without a secret.
 `make package` then opens every package of an encrypted build and fails unless
 each holds `driver.lua.encrypted`, no `driver.lua`, and a `driver.xml` that asks
 for encryption.
+{%- if drivercentral %}
 
 ### The License Gate
 
@@ -801,6 +824,7 @@ through it.
 
 `test/dc_cloud.lua` is a fake Cloud driver that answers the real client, for
 testing a driver's gate; `test/test_drivercentral.lua` shows how.
+{%- endif %}
 
 ### The Support Code
 

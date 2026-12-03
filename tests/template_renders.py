@@ -202,7 +202,8 @@ def check_upload_retention(data, directory):
     skipped = text.count("if: always() && hashFiles('drivers/*/driver.xml') != ''")
     if skipped != uploads:
         return [f"every upload step in build.yml must skip a repo with no driver yet ({skipped} of {uploads} do)"]
-    unbuilt = [d for d in ("drivercentral", "oss") if f"hashFiles('dist/{d}/**') != ''" not in text]
+    dists = ("drivercentral", "oss") if data.get("drivercentral", True) else ("oss",)
+    unbuilt = [d for d in dists if f"hashFiles('dist/{d}/**') != ''" not in text]
     if unbuilt:
         return [f"the {', '.join(unbuilt)} upload in build.yml must skip a distribution the build didn't make"]
     return []
@@ -300,6 +301,8 @@ def check_icon_style(data, directory):
 
 
 def check_product_id(data, directory):
+    if not data.get("drivercentral", True):
+        return []
     want = int(data.get("dc_pid", 0))
     lines = (Path(directory) / "src" / "lib" / "drivercentral.lua").read_text(encoding="utf-8").splitlines()
     if f"DriverCentral.PRODUCT_ID = {want}" not in lines:
